@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Birthday Studio</title>
+<meta name="theme-color" content="#16132A">
+<style>
+:root{--bg:#F4F3F8;--ink:#17142B;--mut:#6b6880;--card:#fff;--line:#e3e1ee;--acc:#5B2EFF;--hd:#16132A;
+  --f:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--f);background:var(--bg);color:var(--ink);line-height:1.5;
+  padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+header{background:var(--hd);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 22px) 20px 22px}
+header h1{font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
+header p{opacity:.7;font-size:.95rem;margin-top:2px}
+main{max-width:640px;margin:0 auto;padding:18px 16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#E7E5F1;padding:5px;border-radius:16px;margin-bottom:18px}
+.seg button{font:700 15px/1.2 var(--f);border:0;background:transparent;color:var(--mut);padding:13px 8px;border-radius:12px;cursor:pointer;min-height:48px}
+.seg button small{display:block;font-weight:600;font-size:12px;opacity:.8;margin-top:2px}
+.seg button.on{background:#fff;color:var(--acc);box-shadow:0 2px 8px rgba(23,20,43,.12)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+.card h2{font-size:1.05rem;font-weight:800;margin-bottom:4px}
+.card .sub{color:var(--mut);font-size:.9rem;margin-bottom:14px}
+.field{display:block;margin-bottom:15px}
+.field:last-child{margin-bottom:0}
+.lab{display:block;font-weight:700;font-size:.9rem;margin-bottom:5px}
+.hint{display:block;font-size:.8rem;color:var(--mut);margin-top:4px}
+input,textarea{width:100%;font:16px/1.45 var(--f);color:var(--ink);background:#FAFAFD;border:2px solid var(--line);border-radius:12px;padding:11px 13px;outline:none}
+input:focus,textarea:focus{border-color:var(--acc);background:#fff}
+.btn{font:800 16px/1 var(--f);border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:13px;padding:14px 16px;min-height:50px;cursor:pointer;width:100%}
+.btn.p{background:var(--acc);color:#fff}
+.btn:focus-visible,.seg button:focus-visible{outline:3px solid #FFB400;outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);z-index:20}
+.bar .in{max-width:640px;margin:0 auto}
+#prevWrap{display:none;margin-top:14px}
+#prevWrap.on{display:block}
+iframe{width:100%;height:68vh;border:2px solid var(--line);border-radius:16px;background:#fff}
+#result{display:none}
+#result.on{display:block}
+#link{font:13px/1.3 ui-monospace,Menlo,monospace}
+#qr{display:flex;justify-content:center;margin:16px 0 4px}
+#qr>div{background:#fff;padding:14px;border:2px solid var(--line);border-radius:16px;max-width:100%}
+#qr img,#qr canvas{display:block;max-width:100%;height:auto}
+.note{font-size:.85rem;color:var(--mut);margin-top:10px}
+.warn{color:#B3261E}
+details summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Birthday Studio</h1>
+  <p>Fill in the details, then create a link and QR code.</p>
+</header>
+
+<main>
+  <div class="seg" id="seg" role="tablist" aria-label="Choose a page style"></div>
+
+  <section class="card">
+    <h2>Page address</h2>
+    <p class="sub">The link where this page style is hosted. Paste the full link, for example https://special-day-dad.vercel.app</p>
+    <input id="pageUrl" type="url" inputmode="url" autocomplete="off" aria-label="Page address">
+  </section>
+
+  <section class="card">
+    <h2>Content</h2>
+    <p class="sub">Everything here appears on the birthday page.</p>
+    <div id="form"></div>
+  </section>
+
+  <section class="card">
+    <h2>Preview</h2>
+    <p class="sub">See how the page looks with your content before you share it.</p>
+    <button class="btn" id="prev" type="button">Show preview</button>
+    <div id="prevWrap"><iframe id="frame" title="Page preview"></iframe></div>
+  </section>
+
+  <section class="card" id="result" aria-live="polite">
+    <h2>Your link and QR code</h2>
+    <p class="sub">Send this link, or print the QR code. Both open the page with your content.</p>
+    <input id="link" readonly aria-label="Share link">
+    <div class="row">
+      <button class="btn" id="copy" type="button">Copy link</button>
+      <button class="btn" id="open" type="button">Open page</button>
+    </div>
+    <div id="qr" aria-label="QR code"></div>
+    <div class="row">
+      <button class="btn p" id="save" type="button">Save QR code</button>
+      <button class="btn" id="share" type="button">Share…</button>
+    </div>
+    <p class="note" id="len"></p>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Edit an existing link</summary>
+      <p class="sub" style="margin-top:6px">Paste a link you made before and its content will load into the form above.</p>
+      <input id="old" type="url" inputmode="url" placeholder="Paste a share link" aria-label="Existing share link">
+      <button class="btn" id="load" type="button" style="margin-top:10px">Load content</button>
+      <p class="note" id="loadMsg"></p>
+    </details>
+  </section>
+</main>
+
+<div class="bar"><div class="in"><button class="btn p" id="make" type="button">Create link and QR code</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const T = {
+  dad: {
+    label:'Dad', sub:'Elegant', path:'../birthday-dad/', accent:'#0F5C4D', qr:'#0F2A24',
+    config:{
+      pageTitle:"", name:"Dad", age:"60", from:"Your son",
+      lead:"A day to celebrate a remarkable man",
+      milestone:"Sixty years of strength, wisdom and love",
+      title:"Dear Dad,",
+      message:[
+        "Today we celebrate you: the man who taught me by example what hard work, patience and integrity look like.",
+        "Everything I am building, I am building on the foundation you laid. Thank you for the sacrifices I did not always see, and for the guidance I did not always know I needed.",
+        "May this new year bring you good health, peace of mind, and the joy you have given so freely to everyone around you."
+      ],
+      qualities:[
+        ["Strength","You carried every responsibility with calm and never complained."],
+        ["Wisdom","Your advice has guided me through decisions big and small."],
+        ["Integrity","You taught me that a good name is worth more than anything."],
+        ["Love","Quiet, steady and always there when it mattered."]
+      ],
+      moments:[
+        ["The early years","Where the story began","Write a line or two about his childhood or where he grew up."],
+        ["Building a life","Work and family","Write about his career, and the home and family he built."],
+        ["Today","Still leading by example","Write about the man he is now and what he means to you."]
+      ],
+      wishes:["Good health every single day","Peace of mind and a full heart","Long years with the people who love you","More time to rest, travel and enjoy life"]
+    },
+    schema:[
+      {key:'pageTitle',label:'Page title (browser tab)',type:'text',hint:'Leave blank for the default'},
+      {key:'name',label:'His name or title',type:'text',hint:'For example: Dad, or Mr. Adeyemi'},
+      {key:'age',label:'Age',type:'text',hint:'Leave blank to hide the big number'},
+      {key:'lead',label:'Line above the title',type:'text'},
+      {key:'milestone',label:'Milestone line',type:'text'},
+      {key:'title',label:'Letter greeting',type:'text'},
+      {key:'message',label:'Your message',type:'paras',hint:'Leave a blank line between paragraphs.'},
+      {key:'from',label:'Your sign-off',type:'text',hint:'Shown as "With love, ..."'},
+      {key:'qualities',label:'What you admire',type:'lines',parts:2,rows:5,hint:'One per line: Title | description'},
+      {key:'moments',label:'Through the years',type:'lines',parts:3,rows:6,hint:'One per line: Year or label | Title | Detail'},
+      {key:'wishes',label:'Wishes',type:'lines',parts:1,rows:5,hint:'One wish per line'}
+    ]
+  },
+  friend: {
+    label:'Friend', sub:'Fun and colorful', path:'../birthday-friend/', accent:'#5B2EFF', qr:'#1D1233',
+    config:{
+      pageTitle:"", name:"Ada", age:"25", from:"Shambakiu",
+      intro:"It's somebody's big day!", title:"Dear Ada,",
+      message:[
+        "Today is all about you. Another year around the sun, and you keep making the world around you brighter, kinder and a lot more fun.",
+        "Thank you for the laughs, the support, and for always being exactly yourself. I'm so glad you're in my life.",
+        "Eat the cake, take the photos, and enjoy every second of today. You deserve it all."
+      ],
+      wishes:["Joy that follows you everywhere","Dreams that finally come true","Good health and peaceful days","Plenty of cake. Seriously."]
+    },
+    schema:[
+      {key:'pageTitle',label:'Page title (browser tab)',type:'text',hint:'Leave blank for the default'},
+      {key:'name',label:"Celebrant's name",type:'text'},
+      {key:'age',label:'Age',type:'text',hint:'Leave blank to hide the age badge'},
+      {key:'intro',label:'Small line at the top',type:'text'},
+      {key:'title',label:'Letter greeting',type:'text',hint:'For example: Dear Ada,'},
+      {key:'message',label:'Your message',type:'paras',hint:'Leave a blank line between paragraphs.'},
+      {key:'from',label:'Your name (sign-off)',type:'text',hint:'Shown as "With love, ..."'},
+      {key:'wishes',label:'Wishes',type:'lines',parts:1,rows:5,hint:'One wish per line'}
+    ]
+  }
+};
+
+const $ = id => document.getElementById(id);
+let cur = 'dad', inputs = {};
+
+function toText(f,v){
+  if(v==null) return '';
+  if(f.type==='paras') return v.join('\n\n');
+  if(f.type==='lines') return v.map(x=>Array.isArray(x)?x.join(' | '):x).join('\n');
+  return String(v);
+}
+function fromText(f,t){
+  if(f.type==='paras') return t.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
+  if(f.type==='lines'){
+    const rows=t.split('\n').map(s=>s.trim()).filter(Boolean);
+    if((f.parts||1)<=1) return rows;
+    return rows.map(r=>{const a=r.split('|').map(s=>s.trim());while(a.length<f.parts)a.push('');return a.slice(0,f.parts)});
+  }
+  return t.trim();
+}
+const enc = o => 'z' + LZString.compressToEncodedURIComponent(JSON.stringify(o));
+const dec = s => { try{ return JSON.parse(LZString.decompressFromEncodedURIComponent(s.slice(1))) }catch(e){ return null } };
+const store = {
+  get(k){ try{return localStorage.getItem(k)}catch(e){return null} },
+  set(k,v){ try{localStorage.setItem(k,v)}catch(e){} }
+};
+
+function collect(){
+  const t=T[cur], c=Object.assign({},t.config);
+  t.schema.forEach(f=>{ c[f.key]=fromText(f,inputs[f.key].value) });
+  return c;
+}
+function saveDraft(){ store.set('bs-draft-'+cur, JSON.stringify(collect())); }
+
+function buildSeg(){
+  const seg=$('seg'); seg.textContent='';
+  Object.keys(T).forEach(id=>{
+    const b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab');
+    b.setAttribute('aria-selected', id===cur);
+    if(id===cur) b.className='on';
+    b.textContent=T[id].label; const s=document.createElement('small'); s.textContent=T[id].sub; b.appendChild(s);
+    b.addEventListener('click',()=>{ if(id!==cur){ saveDraft(); switchTo(id) } });
+    seg.appendChild(b);
+  });
+}
+function buildForm(values){
+  const t=T[cur], form=$('form'); form.textContent=''; inputs={};
+  t.schema.forEach(f=>{
+    const w=document.createElement('label'); w.className='field';
+    const l=document.createElement('span'); l.className='lab'; l.textContent=f.label; w.appendChild(l);
+    let inp;
+    if(f.type==='text'){ inp=document.createElement('input'); inp.type='text'; }
+    else { inp=document.createElement('textarea'); inp.rows=f.rows||(f.type==='paras'?7:4); }
+    inp.value=toText(f,values[f.key]);
+    inp.addEventListener('input',()=>{ saveDraft(); $('result').classList.remove('on'); });
+    inputs[f.key]=inp; w.appendChild(inp);
+    if(f.hint){ const h=document.createElement('span'); h.className='hint'; h.textContent=f.hint; w.appendChild(h); }
+    form.appendChild(w);
+  });
+}
+function switchTo(id){
+  cur=id; document.documentElement.style.setProperty('--acc',T[id].accent);
+  let vals=Object.assign({},T[id].config);
+  const d=store.get('bs-draft-'+id); if(d){ try{Object.assign(vals,JSON.parse(d))}catch(e){} }
+  buildSeg(); buildForm(vals);
+  $('pageUrl').value = store.get('bs-url-'+id) || new URL(T[id].path, location.href).href;
+  $('result').classList.remove('on'); $('prevWrap').classList.remove('on'); $('prev').textContent='Show preview';
+}
+
+function base(){
+  let u=$('pageUrl').value.trim();
+  if(!u) return null;
+  try{ u=new URL(u, location.href).href }catch(e){ return null }
+  return u.split('#')[0];
+}
+function fullUrl(){
+  const b=base(); if(!b) return null;
+  store.set('bs-url-'+cur,$('pageUrl').value.trim());
+  return b + '#d=' + enc(collect());
+}
+
+$('prev').addEventListener('click',()=>{
+  const u=fullUrl();
+  if(!u){ alert_('Enter the page address first.'); return }
+  const b=base(); const sep=b.includes('?')?'&':'?';
+  $('frame').src = b + sep + '_=' + Date.now() + u.slice(b.length);
+  $('prevWrap').classList.add('on'); $('prev').textContent='Refresh preview';
+});
+function alert_(m){ const n=$('len'); $('result').classList.add('on'); n.textContent=m; n.className='note warn'; $('link').value=''; $('qr').textContent=''; $('result').scrollIntoView({behavior:'smooth',block:'center'}) }
+
+let lastUrl='';
+$('make').addEventListener('click',()=>{
+  saveDraft();
+  const u=fullUrl();
+  if(!u){ alert_('Enter the page address first.'); return }
+  lastUrl=u; $('link').value=u; $('result').classList.add('on');
+  const L=u.length, box=$('qr'); box.textContent='';
+  const holder=document.createElement('div'); box.appendChild(holder);
+  const n=$('len');
+  try{
+    const sz=L>400?280:220;
+    new QRCode(holder,{text:u,width:sz,height:sz,colorDark:T[cur].qr,colorLight:'#ffffff',correctLevel:L>300?QRCode.CorrectLevel.L:QRCode.CorrectLevel.M});
+    n.className='note';
+    n.textContent='Link length: '+L+' characters. '+(L>1500?'This is long, so the QR code is dense. Shorter text scans more easily.':'Scan it with a phone camera to test it before you share.');
+  }catch(e){
+    box.textContent=''; n.className='note warn';
+    n.textContent='The text is too long to fit in a QR code. Shorten the message or lists and try again. The link still works.';
+  }
+  $('result').scrollIntoView({behavior:'smooth',block:'start'});
+});
+
+function copyText(t,btn){
+  const label=btn.textContent;
+  const done=()=>{btn.textContent='Copied!';setTimeout(()=>btn.textContent=label,1600)};
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()};
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,fb); else fb();
+}
+$('copy').addEventListener('click',()=>{ if(lastUrl) copyText(lastUrl,$('copy')) });
+$('open').addEventListener('click',()=>{ if(lastUrl) window.open(lastUrl,'_blank','noopener') });
+if(navigator.share) $('share').addEventListener('click',()=>{ if(lastUrl) navigator.share({title:'Birthday surprise',url:lastUrl}).catch(()=>{}) });
+else $('share').style.display='none';
+$('save').addEventListener('click',()=>{
+  const c=$('qr').querySelector('canvas'); if(!c) return;
+  const out=document.createElement('canvas'), pad=40;
+  out.width=c.width+pad*2; out.height=c.height+pad*2;
+  const o=out.getContext('2d'); o.fillStyle='#fff'; o.fillRect(0,0,out.width,out.height); o.drawImage(c,pad,pad);
+  const a=document.createElement('a'); a.download='birthday-qr.png'; a.href=out.toDataURL('image/png'); a.click();
+});
+
+$('load').addEventListener('click',()=>{
+  const msg=$('loadMsg'); const v=$('old').value.trim();
+  const m=v.match(/#(?:.*&)?d=([^&]+)/);
+  if(!m){ msg.className='note warn'; msg.textContent='That link has no saved content. Paste the full link, including everything after the # sign.'; return }
+  const data=dec(m[1]);
+  if(!data){ msg.className='note warn'; msg.textContent='Could not read that link.'; return }
+  const id = (data.qualities||data.moments) ? 'dad' : 'friend';
+  if(id!==cur){ saveDraft(); }
+  cur=id; document.documentElement.style.setProperty('--acc',T[id].accent);
+  buildSeg(); buildForm(Object.assign({},T[id].config,data));
+  store.set('bs-draft-'+id, JSON.stringify(Object.assign({},T[id].config,data)));
+  const b=v.split('#')[0]; $('pageUrl').value=b; store.set('bs-url-'+id,b);
+  msg.className='note'; msg.textContent='Loaded. Make your changes, then create the link again.';
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+switchTo('dad');
+</script>
+</body>
+</html>
